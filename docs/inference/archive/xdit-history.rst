@@ -15,12 +15,20 @@ benchmarking, see the version-specific documentation.
      - Components
      - Resources
 
-   * - ``rocm/pytorch-xdit:v26.10`` (latest)
+   * - ``rocm/pytorch-xdit:v26.11`` (latest)
+     -
+       * ROCm 10.3.0
+       * TheRock 077b4a6
+     -
+       * :doc:`Documentation <../xdit>`
+       * `Docker Hub <https://hub.docker.com/layers/rocm/pytorch-xdit/v26.11>`__
+
+   * - ``rocm/pytorch-xdit:v26.10``
      -
        * ROCm 10.1.0
        * TheRock ab56f1f
      -
-       * :doc:`Documentation <../xdit>`
+       * :doc:`Documentation <xdit-v26-10>`
        * `Docker Hub <https://hub.docker.com/layers/rocm/pytorch-xdit/v26.10>`__
 
    * - ``rocm/pytorch-xdit:v26.9``
