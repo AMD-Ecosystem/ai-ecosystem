@@ -69,6 +69,16 @@ Follow `CONTRIBUTING.md` and the broader
   Prefer reStructuredText when dealing with nested directives; otherwise, default
   to MyST Markdown.
 
+## Skills
+
+Repo-local agent skills live in `.claude/skills/`:
+
+| Skill | Purpose |
+|-------|---------|
+| `rocdoc-update-gpus-list` | Sync `docs/data/gpus.yaml` from upstream `ROCm/rocm-docs` via `tools/update-gpus-list.sh`. |
+| `rocdoc-validate-framework-docker-tags` | Verify Docker tags in `docs/data/docker-tags/*.yaml` exist on Docker Hub via `tools/validate-docker-tags.py`. |
+| `rocdoc-validate-framework-wheels` | Verify pinned pip wheels, `device-gfx*` extras, direct `.whl` URLs, and tarballs in framework/inference install includes via `tools/validate-wheels.py`. |
+
 ## Scope and temp files
 
 - Do not edit generated artifacts (`_build/`, generated `_toc.yml`).
