@@ -47,10 +47,11 @@ From the repository root, with the project venv active (needs `requests` and
 .venv/bin/python tools/validate-docker-tags.py
 ```
 
-Or validate a single file:
+Or validate a single file or specific ROCm release (repeatable):
 
 ```sh
 .venv/bin/python tools/validate-docker-tags.py docs/data/docker-tags/pytorch.yaml
+.venv/bin/python tools/validate-docker-tags.py --rocm-ver 10.2.0
 ```
 
 The script extracts every `repo:tag` value and queries Docker Hub's public,
