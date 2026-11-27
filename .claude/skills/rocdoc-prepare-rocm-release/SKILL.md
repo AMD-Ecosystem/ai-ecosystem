@@ -1,5 +1,5 @@
 ---
-name: rocdoc-rocm-release-update
+name: rocdoc-prepare-rocm-release
 description: >-
   End-to-end runbook for onboarding a new ROCm release across the ROCm AI
   Ecosystem documentation (PyTorch, JAX, TensorFlow, vLLM, SGLang, ONNX

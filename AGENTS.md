@@ -75,7 +75,7 @@ Repo-local agent skills live in `.claude/skills/`:
 
 | Skill | Purpose |
 |-------|---------|
-| `rocdoc-rocm-release-update` | End-to-end runbook for onboarding a new ROCm release across install guides, Docker tags, and pip wheels, with cross-guide auditing via `tools/check-release-consistency.py`. |
+| `rocdoc-prepare-rocm-release` | End-to-end runbook for onboarding a new ROCm release across install guides, Docker tags, and pip wheels, with cross-guide auditing via `tools/check-release-consistency.py`. |
 | `rocdoc-update-framework-docker-tags` | Discover and update Docker tags in `docs/data/docker-tags/*.yaml` via `tools/discover-docker-tags.py` and `tools/validate-docker-tags.py`. |
 | `rocdoc-update-framework-wheels` | Discover and update pinned pip wheels and direct `.whl` URLs in framework/inference install includes via `tools/discover-wheels.py` and `tools/validate-wheels.py`. |
 | `rocdoc-update-gpus-list` | Sync `docs/data/gpus.yaml` from upstream `ROCm/rocm-docs` via `tools/update-gpus-list.sh`. |
