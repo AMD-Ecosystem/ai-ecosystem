@@ -626,6 +626,44 @@ def check_guide(guide, target_rocm_ver, require_all_guides, driver_versions_by_g
     return errors, warnings, notes
 
 
+def collect_all_included_paths(docs_root="docs"):
+    """Return set of normalized relative paths referenced by `.. include::` anywhere under docs/."""
+    included = set()
+    for root, _, files in os.walk(docs_root):
+        for fname in files:
+            if not fname.endswith(".rst"):
+                continue
+            fpath = os.path.join(root, fname)
+            for rec in parse_directives(fpath):
+                if rec["name"] != "include":
+                    continue
+                target = rec["arg"].strip()
+                if not target:
+                    continue
+                if target.startswith("/"):
+                    resolved = os.path.normpath(os.path.join(docs_root, target.lstrip("/")))
+                else:
+                    resolved = os.path.normpath(os.path.join(root, target))
+                included.add(resolved)
+    return included
+
+
+def find_orphaned_includes(target_rocm_ver, all_included_paths, docs_root="docs"):
+    """Return sorted list of `rocm<ver>-*.rst` files under docs/ not referenced by any `.. include::`."""
+    prefix = f"rocm{target_rocm_ver}-"
+    orphans = []
+    for root, _, files in os.walk(docs_root):
+        parts = os.path.normpath(root).split(os.sep)
+        if "include" not in parts:
+            continue
+        for fname in files:
+            if fname.startswith(prefix) and fname.endswith(".rst"):
+                rel = os.path.normpath(os.path.join(root, fname))
+                if rel not in all_included_paths:
+                    orphans.append(rel)
+    return sorted(orphans)
+
+
 def collect_all_rocm_vers():
     vers = []
     seen = set()
@@ -669,6 +707,7 @@ def main(argv):
 
     total_errors = 0
     total_warnings = 0
+    all_included_paths = collect_all_included_paths()
 
     for ver in rocm_vers:
         print(f"=== ROCm {ver} ===")
@@ -684,6 +723,11 @@ def main(argv):
             ver_errors.extend(errs)
             ver_warnings.extend(warns)
             ver_notes.extend(notes)
+
+        for orphan in find_orphaned_includes(ver, all_included_paths):
+            ver_warnings.append(
+                f"{orphan}: orphaned include file (not referenced by any `.. include::` under docs/)"
+            )
 
         # Cross-guide amdgpu-docs version agreement check.
         all_drivers = {d for ds in driver_versions_by_guide.values() for d in ds}

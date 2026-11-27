@@ -35,7 +35,20 @@ DEFAULT_TF_REPO = "https://rocm.frameworks.amd.com/whl-multi-arch/"
 DEFAULT_VLLM_REPO = "https://rocm.frameworks.amd.com/whl-multi-arch/vllm/"
 DEFAULT_ORT_REPO = "https://stable.repo.amd.com/rocm/onnxruntime/whl-next/"
 
+LEGACY_7X_WHL_REPO = "https://repo.amd.com/rocm/whl-multi-arch/"
+LEGACY_7X_VLLM_REPOS = (
+    "https://rocm.frameworks.amd.com/whl-multi-arch/vllm-cdna/",
+    "https://rocm.frameworks.amd.com/whl-multi-arch/vllm-rdna/",
+)
+LEGACY_7X_ORT_REPO = "https://rocm.frameworks.amd.com/whl-multi-arch/"
+
 ALL_FRAMEWORKS = ("pytorch", "jax", "tensorflow", "vllm", "onnxruntime")
+
+
+def is_legacy_7x(rocm_ver):
+    """Return True for ROCm < 10 (e.g. 7.14.x), which uses the legacy whl-multi-arch indexes."""
+    m = re.match(r"^(\d+)", rocm_ver.strip())
+    return bool(m and int(m.group(1)) < 10)
 
 
 class SimpleIndexParser(HTMLParser):
@@ -445,24 +458,27 @@ def discover_vllm(client, rocm_ver, vllm_repo):
     return found
 
 
-def discover_onnxruntime(client, rocm_ver, ort_repo):
+def discover_onnxruntime(client, rocm_ver, ort_repo, pkg_name="onnxruntime-ep-migraphx", show_urls=False):
     print(f"== onnxruntime ({ort_repo}) ==")
-    status, _, wheels = client.fetch_pkg_wheels(ort_repo, "onnxruntime-ep-migraphx")
+    status, _, wheels = client.fetch_pkg_wheels(ort_repo, pkg_name)
     if status != 200:
-        print(f"  onnxruntime-ep-migraphx: HTTP {status}\n")
+        print(f"  {pkg_name}: HTTP {status}\n")
         return False
     matched = group_by_version(wheels, lambda v, _: rocm_local_matches(v, rocm_ver))
     if not matched:
-        print(f"  onnxruntime-ep-migraphx: no wheels matching rocm{rocm_ver}")
+        print(f"  {pkg_name}: no wheels matching rocm{rocm_ver}")
         all_vers = sorted({v for v, _, _, _ in wheels}, key=ver_tuple, reverse=True)[:5]
         if all_vers:
             print(f"  latest available: {', '.join(all_vers)}")
         print()
         return False
-    print("  onnxruntime-ep-migraphx:")
+    print(f"  {pkg_name}:")
     for ver in sorted(matched.keys(), key=ver_tuple, reverse=True):
         os_info = format_os_summary([(py, plat) for py, plat, _ in matched[ver]])
         print(f"    {ver}  [{os_info}]")
+        if show_urls:
+            for py, plat, url in sorted(matched[ver], key=lambda x: (x[0], x[1])):
+                print(f"      [{py}; {plat}] {url}")
     print()
     return True
 
@@ -477,7 +493,7 @@ def parse_args(argv):
     parser.add_argument(
         "--rocm-ver",
         required=True,
-        help="Target ROCm version to search for (e.g. 10.2.0).",
+        help="Target ROCm version to search for (e.g. 10.2.0 or 7.14.2).",
     )
     parser.add_argument(
         "--framework",
@@ -487,23 +503,33 @@ def parse_args(argv):
     )
     parser.add_argument(
         "--whl-repo",
-        default=DEFAULT_WHL_REPO,
-        help=f"Override PyTorch/JAX wheel repo URL (default: {DEFAULT_WHL_REPO}).",
+        default=None,
+        help=(
+            "Override PyTorch/JAX wheel repo URL "
+            f"(default: {DEFAULT_WHL_REPO} for ROCm 10+, {LEGACY_7X_WHL_REPO} for ROCm <10)."
+        ),
     )
     parser.add_argument(
         "--tf-repo",
-        default=DEFAULT_TF_REPO,
+        default=None,
         help=f"Override TensorFlow wheel repo URL (default: {DEFAULT_TF_REPO}).",
     )
     parser.add_argument(
         "--vllm-repo",
-        default=DEFAULT_VLLM_REPO,
-        help=f"Override vLLM wheel repo URL (default: {DEFAULT_VLLM_REPO}).",
+        action="append",
+        default=None,
+        help=(
+            "Override vLLM wheel repo URL (repeatable; default: "
+            f"{DEFAULT_VLLM_REPO} for ROCm 10+, CDNA+RDNA split repos for ROCm <10)."
+        ),
     )
     parser.add_argument(
         "--ort-repo",
-        default=DEFAULT_ORT_REPO,
-        help=f"Override ONNX Runtime wheel repo URL (default: {DEFAULT_ORT_REPO}).",
+        default=None,
+        help=(
+            "Override ONNX Runtime wheel repo URL "
+            f"(default: {DEFAULT_ORT_REPO} for ROCm 10+, {LEGACY_7X_ORT_REPO} for ROCm <10)."
+        ),
     )
     parser.add_argument(
         "--no-devices",
@@ -521,24 +547,35 @@ def parse_args(argv):
 def main(argv):
     args = parse_args(argv)
     selected = args.framework or list(ALL_FRAMEWORKS)
+    legacy = is_legacy_7x(args.rocm_ver)
+
+    whl_repo = args.whl_repo or (LEGACY_7X_WHL_REPO if legacy else DEFAULT_WHL_REPO)
+    tf_repo = args.tf_repo or DEFAULT_TF_REPO
+    vllm_repos = args.vllm_repo or (LEGACY_7X_VLLM_REPOS if legacy else (DEFAULT_VLLM_REPO,))
+    ort_repo = args.ort_repo or (LEGACY_7X_ORT_REPO if legacy else DEFAULT_ORT_REPO)
+    ort_pkg = "onnxruntime-migraphx" if legacy and not args.ort_repo else "onnxruntime-ep-migraphx"
+
     client = IndexClient()
 
     found_any = False
     for fw in selected:
         if fw == "pytorch":
             found_any |= discover_pytorch(
-                client, args.rocm_ver, args.whl_repo, not args.no_devices
+                client, args.rocm_ver, whl_repo, not args.no_devices
             )
         elif fw == "jax":
             found_any |= discover_jax(
-                client, args.rocm_ver, args.whl_repo, not args.no_devices, not args.no_pypi
+                client, args.rocm_ver, whl_repo, not args.no_devices, not args.no_pypi
             )
         elif fw == "tensorflow":
-            found_any |= discover_tensorflow(client, args.rocm_ver, args.tf_repo)
+            found_any |= discover_tensorflow(client, args.rocm_ver, tf_repo)
         elif fw == "vllm":
-            found_any |= discover_vllm(client, args.rocm_ver, args.vllm_repo)
+            for vr in vllm_repos:
+                found_any |= discover_vllm(client, args.rocm_ver, vr)
         elif fw == "onnxruntime":
-            found_any |= discover_onnxruntime(client, args.rocm_ver, args.ort_repo)
+            found_any |= discover_onnxruntime(
+                client, args.rocm_ver, ort_repo, pkg_name=ort_pkg, show_urls=legacy
+            )
 
     return 0 if found_any else 1
 

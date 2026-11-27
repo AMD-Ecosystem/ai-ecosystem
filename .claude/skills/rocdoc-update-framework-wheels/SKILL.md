@@ -19,13 +19,13 @@ The framework and inference install guides embed version-pinned `pip install` /
 `uv pip install` commands and direct `.whl` URLs in per-release RST include
 files:
 
-| Framework | Parent page | Per-release include | Package index |
-|-----------|-------------|---------------------|---------------|
-| PyTorch | `docs/frameworks/pytorch/install.rst` | `docs/frameworks/pytorch/include/rocm<ver>-pip-install.rst` | `https://stable.repo.amd.com/rocm/whl-next/` |
-| JAX | `docs/frameworks/jax/install.rst` | `docs/frameworks/jax/include/rocm<ver>-pip-install.rst` | `https://stable.repo.amd.com/rocm/whl-next/` (+ PyPI `jax`/`jaxlib`) |
+| Framework | Parent page | Per-release include | Package index (ROCm 10+ / ROCm 7.x) |
+|-----------|-------------|---------------------|-------------------------------------|
+| PyTorch | `docs/frameworks/pytorch/install.rst` | `docs/frameworks/pytorch/include/rocm<ver>-pip-install.rst` | `https://stable.repo.amd.com/rocm/whl-next/` / `https://repo.amd.com/rocm/whl-multi-arch/` |
+| JAX | `docs/frameworks/jax/install.rst` | `docs/frameworks/jax/include/rocm<ver>-pip-install.rst` | `https://stable.repo.amd.com/rocm/whl-next/` / `https://repo.amd.com/rocm/whl-multi-arch/` (+ PyPI `jax`/`jaxlib`) |
 | TensorFlow | `docs/frameworks/tensorflow/install.rst` | `docs/frameworks/tensorflow/include/rocm<ver>-pip-install.rst` | `https://rocm.frameworks.amd.com/whl-multi-arch/` |
-| vLLM | `docs/inference/vllm.rst` | `docs/inference/include/vllm/rocm<ver>-pip-install.rst` | `https://rocm.frameworks.amd.com/whl-multi-arch/vllm/` (+ PyTorch repo) |
-| ONNX Runtime | `docs/inference/onnxruntime.rst` | `docs/inference/include/onnxruntime/rocm<ver>-pip-install.rst` | `https://stable.repo.amd.com/rocm/onnxruntime/whl-next/` |
+| vLLM | `docs/inference/vllm.rst` | `docs/inference/include/vllm/rocm<ver>-pip-install.rst` | `https://rocm.frameworks.amd.com/whl-multi-arch/vllm/` / `.../vllm-{cdna,rdna}/` (+ PyTorch repo) |
+| ONNX Runtime | `docs/inference/onnxruntime.rst` | `docs/inference/include/onnxruntime/rocm<ver>-pip-install.rst` | `https://stable.repo.amd.com/rocm/onnxruntime/whl-next/` (`onnxruntime-ep-migraphx`) / `https://rocm.frameworks.amd.com/whl-multi-arch/` (`onnxruntime-migraphx`) |
 
 This skill is the write-side companion to `rocdoc-validate-framework-wheels`.
 Never invent wheel versions, git hashes, build dates, or URLs — always discover
@@ -40,15 +40,18 @@ either `python3` or `.venv/bin/python`, read-only):
 python3 tools/discover-wheels.py --rocm-ver <ver>
 ```
 
-Or target specific frameworks:
+`tools/discover-wheels.py` automatically selects the ROCm 10+ indexes vs. the
+legacy ROCm 7.x indexes (`repo.amd.com/rocm/whl-multi-arch/`, split
+`vllm-cdna`/`vllm-rdna`, and `onnxruntime-migraphx`) based on `--rocm-ver`. Or
+target specific frameworks:
 
 ```sh
 python3 tools/discover-wheels.py --rocm-ver <ver> --framework pytorch --framework vllm
 python3 tools/discover-wheels.py --rocm-ver <ver> --framework pytorch --no-devices
 ```
 
-Use `--whl-repo`, `--tf-repo`, `--vllm-repo`, or `--ort-repo` if a release uses
-a non-default index URL.
+Use `--whl-repo`, `--tf-repo`, `--vllm-repo` (repeatable), or `--ort-repo` if a
+release uses a non-default index URL.
 
 Inspect the output for:
 - Exact version pins (`torch`, `torchvision`, `torchaudio`, `jax-rocm*-plugin`,
