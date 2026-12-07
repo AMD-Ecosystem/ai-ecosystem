@@ -1,22 +1,21 @@
 docker:
-  pull_tag: rocm/pytorch-xdit:v26.10
-  docker_hub_url: https://hub.docker.com/layers/rocm/pytorch-xdit/v26.10
-  ROCm: 10.1.0
+  pull_tag: rocm/pytorch-xdit:v26.11
+  docker_hub_url: https://hub.docker.com/layers/rocm/pytorch-xdit/v26.11
+  ROCm: 10.3.0
   whats_new:
-    - PyTorch 2.13.0
-    - MiniMax-H3 tile-parallel VAE
-    - CFG parallelism for Wan and Qwen Image Edit
-    - Improved LTX 2.5 run-to-run variance
-    - FastH3 and Lumina-Image-2.0 support
+    - Flux.3 Image Klein Base and Qwen Image 2.1 support
+    - gfx950 sparsified online (sol) attention support for Wan 2.2
+    - Enabled new MIOpen convolution kernels to speed-up VAE on gfx950
+    - Faster quantized all-to-all on gfx950 for Wan Ulysses parallel configurations
   components:
     TheRock:
-      version: ab56f1f
+      version: 077b4a6
       url: https://github.com/ROCm/TheRock
     rocm-libraries:
-      version: 962d005
+      version: 37f616f
       url: https://github.com/ROCm/rocm-libraries
     rocm-systems:
-      version: af82d0a
+      version: 3f917c0
       url: https://github.com/ROCm/rocm-systems
     torch:
       version: 3369fa2
@@ -28,19 +27,19 @@ docker:
       version: 53881ee
       url: https://github.com/pytorch/vision
     triton:
-      version: 669b31a
+      version: ba255b29
       url: https://github.com/ROCm/triton
     aiter:
-      version: e2d019f1
+      version: 04913fc85
       url: https://github.com/ROCm/aiter
     diffusers:
-      version: 9f7aee4
+      version: 51349f7ac
       url: https://github.com/huggingface/diffusers
     distvae:
       version: dce4841
       url: https://github.com/xdit-project/DistVAE
     xfuser:
-      version: 4865f4e
+      version: 8d7467a
       url: https://github.com/xdit-project/xDiT
     yunchang:
       version: 631bdfd
@@ -156,7 +155,6 @@ docker:
           model_repo: black-forest-labs/FLUX.1-dev
           url: https://huggingface.co/black-forest-labs/FLUX.1-dev
           github: https://github.com/black-forest-labs/flux
-          mad_tag: pyt_xdit_flux
           js_tag: flux_1_tag
           benchmark_command:
             - mkdir results
@@ -180,7 +178,6 @@ docker:
           model_repo: black-forest-labs/FLUX.1-Kontext-dev
           url: https://huggingface.co/black-forest-labs/FLUX.1-Kontext-dev
           github: https://github.com/black-forest-labs/flux
-          mad_tag: pyt_xdit_flux_kontext
           js_tag: flux_1_kontext_tag
           benchmark_command:
             - mkdir results
@@ -230,7 +227,6 @@ docker:
           model_repo: black-forest-labs/FLUX.2-klein-9B
           url: https://huggingface.co/black-forest-labs/FLUX.2-klein-9B
           github: https://github.com/black-forest-labs/flux2
-          mad_tag: pyt_xdit_flux_2_klein
           js_tag: flux_2_klein_tag
           benchmark_command:
             - mkdir results
@@ -249,6 +245,31 @@ docker:
             - '--attention_backend aiter \'
             - '--memory_efficient_replicated_load \'
             - "--output_directory results"
+        - model: FLUX.3 Image Klein Base
+          model_repo: black-forest-labs/flux-3-image-klein-base
+          url: https://huggingface.co/black-forest-labs/flux-3-image-klein-base
+          github: https://github.com/black-forest-labs/flux-3-image-klein
+          mad_tag: pyt_xdit_flux_3_klein_base
+          js_tag: flux_3_klein_base_tag
+          benchmark_command:
+            - mkdir results
+            - 'xdit \'
+            - '--model {model_repo} \'
+            - '--seed 42 \'
+            - '--prompt "A cat standing on a sunlit windowsill, looking out at a quiet city street in the late afternoon." \'
+            - '--height 2048 \'
+            - '--width 2048 \'
+            - '--num_inference_steps 50 \'
+            - '--warmup_calls 1 \'
+            - '--ulysses_degree 4 \'
+            - '--use_cfg_parallel \'
+            - '--use_parallel_vae \'
+            - '--use_torch_compile \'
+            - '--guidance_scale 3.5 \'
+            - '--num_iterations 10 \'
+            - '--attention_backend aiter \'
+            - '--memory_efficient_replicated_load \'
+            - "--output_directory results"
     - group: StableDiffusion
       js_tag: stablediffusion
       models:
@@ -256,7 +277,6 @@ docker:
           model_repo: stabilityai/stable-diffusion-3.5-large
           url: https://huggingface.co/stabilityai/stable-diffusion-3.5-large
           github: https://github.com/Stability-AI/sd3.5
-          mad_tag: pyt_xdit_sd_3_5
           js_tag: stable_diffusion_3_5_large_tag
           benchmark_command:
             - mkdir results
@@ -428,6 +448,28 @@ docker:
             - '--use_torch_compile \'
             - '--guidance_scale 4.0 \'
             - '--num_iterations 25 \'
+            - '--attention_backend aiter \'
+            - '--memory_efficient_replicated_load \'
+            - "--output_directory results"
+        - model: Qwen-Image-2.1
+          model_repo: Qwen/Qwen-Image-2.1
+          url: https://huggingface.co/Qwen/Qwen-Image-2.1
+          github: https://github.com/QwenLM/Qwen-Image-2.1
+          mad_tag: pyt_xdit_qwen_image_2_1
+          js_tag: qwen_image_2_1_tag
+          benchmark_command:
+            - mkdir results
+            - 'xdit \'
+            - '--model {model_repo} \'
+            - '--seed 42 \'
+            - '--prompt "A cat holding a sign that says hello world" \'
+            - '--height 2048 \'
+            - '--width 2048 \'
+            - '--num_inference_steps 40 \'
+            - '--ulysses_degree 8 \'
+            - '--use_torch_compile \'
+            - '--guidance_scale 1.0 \'
+            - '--num_iterations 10 \'
             - '--attention_backend aiter \'
             - '--memory_efficient_replicated_load \'
             - "--output_directory results"
