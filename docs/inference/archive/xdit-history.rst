@@ -17,7 +17,7 @@ benchmarking, see the version-specific documentation.
 
    * - ``rocm/pytorch-xdit:v26.11`` (latest)
      -
-       * ROCm 10.3.0
+       * ROCm 10.3.0 nightly (`build 20261108-42427827092 <https://github.com/ROCm/rockrel/actions/runs/42427827092>`__)
        * TheRock 077b4a6
      -
        * :doc:`Documentation <../xdit>`
