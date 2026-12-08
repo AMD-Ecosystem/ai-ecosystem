@@ -2,6 +2,7 @@ docker:
   pull_tag: rocm/pytorch-xdit:v26.11
   docker_hub_url: https://hub.docker.com/layers/rocm/pytorch-xdit/v26.11
   ROCm: 10.3.0 nightly
+  ROCm_url: https://github.com/ROCm/rockrel/actions/runs/42427827092
   whats_new:
     - Flux.3 Image Klein Base and Qwen Image 2.1 support
     - gfx950 sparsified online (sol) attention support for Wan 2.2
