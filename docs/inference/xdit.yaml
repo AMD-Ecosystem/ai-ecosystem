@@ -1,12 +1,13 @@
 docker:
-  pull_tag: rocm/pytorch-xdit:v26.11
-  docker_hub_url: https://hub.docker.com/layers/rocm/pytorch-xdit/v26.11
+  pull_tag: rocm/pytorch-xdit:v26.12
+  docker_hub_url: https://hub.docker.com/layers/rocm/pytorch-xdit/v26.12
   ROCm: 10.3.0
   whats_new:
-    - Flux.3 Image Klein Base and Qwen Image 2.1 support
-    - gfx950 sparsified online (sol) attention support for Wan 2.2
-    - Enabled new MIOpen convolution kernels to speed-up VAE on gfx950
-    - Faster quantized all-to-all on gfx950 for Wan Ulysses parallel configurations
+    - PyTorch 2.14 and Triton 3.9
+    - AITER BF16 attention with split-KV for FLUX, Qwen-Image, Z-Image, HunyuanVideo 1.5 and MiniMax-H3
+    - SDMA Ulysses all-to-all for Wan 2.1, Wan 2.2, FLUX.3 Image Klein Base, HunyuanVideo 1.5 and MiniMax-H3
+    - Parallel VAE decode for FLUX.1, FLUX.2 Klein, HunyuanVideo 1.5, Qwen-Image and Qwen-Image-Edit
+    - Memory-efficient model loading that reduces host memory use
   components:
     TheRock:
       version: 077b4a6
@@ -18,19 +19,19 @@ docker:
       version: 3f917c0
       url: https://github.com/ROCm/rocm-systems
     torch:
-      version: 3369fa2
+      version: 4a9b2df
       url: https://github.com/ROCm/pytorch
     torchaudio:
-      version: b3ec2af
+      version: 4c8abfd
       url: https://github.com/pytorch/audio
     torchvision:
-      version: 53881ee
+      version: b7d540b
       url: https://github.com/pytorch/vision
     triton:
-      version: ba255b29
+      version: 0a6e13e6
       url: https://github.com/ROCm/triton
     aiter:
-      version: 04913fc85
+      version: ea5253321
       url: https://github.com/ROCm/aiter
     diffusers:
       version: 51349f7ac
@@ -39,7 +40,7 @@ docker:
       version: dce4841
       url: https://github.com/xdit-project/DistVAE
     xfuser:
-      version: 8d7467a
+      version: 6ffe979
       url: https://github.com/xdit-project/xDiT
     yunchang:
       version: 631bdfd
@@ -86,15 +87,22 @@ docker:
             - '--model {model_repo} \'
             - '--prompt "In the large cage, two puppies were wagging their tails at each other." \'
             - '--task t2v \'
-            - '--height 720 --width 1280 \'
+            - '--height 720 \'
+            - '--width 1280 \'
             - '--seed 1168860793 \'
             - '--num_frames 129 \'
             - '--num_inference_steps 50 \'
             - '--num_iterations 1 \'
             - '--ulysses_degree 8 \'
-            - '--enable_tiling --enable_slicing \'
+            - '--enable_tiling \'
+            - '--enable_slicing \'
             - '--use_torch_compile \'
-            - '--attention_backend aiter \'
+            - '--attention_backend aiter_bf16 \'
+            - '--mha_v4_kv_splits auto \'
+            - '--use_parallel_vae \'
+            - '--memory_efficient_replicated_load \'
+            - '--ulysses_a2a sdma \'
+            - '--ulysses_sdma_head_groups 2 \'
             - "--output_directory results"
     - group: Wan-AI
       js_tag: wan
@@ -116,13 +124,16 @@ docker:
             - '--num_frames 81 \'
             - '--ulysses_degree 8 \'
             - '--use_parallel_vae \'
-            - '--seed 123456 \'
             - '--guidance_scale 3.0 \'
+            - '--seed 123456 \'
             - '--num_iterations 1 \'
             - '--num_inference_steps 40 \'
             - '--use_torch_compile \'
-            - '--attention_backend aiter \'
+            - '--attention_backend aiter_bf16 \'
             - '--memory_efficient_replicated_load \'
+            - '--ulysses_a2a sdma \'
+            - '--ulysses_sdma_head_groups 2 \'
+            - '--ulysses_sdma_overlap_qkv \'
             - "--output_directory results"
         - model: Wan2.2
           model_repo: Wan-AI/Wan2.2-I2V-A14B-Diffusers
@@ -145,8 +156,11 @@ docker:
             - '--num_iterations 1 \'
             - '--num_inference_steps 40 \'
             - '--use_torch_compile \'
-            - '--attention_backend aiter \'
+            - '--attention_backend aiter_bf16 \'
             - '--memory_efficient_replicated_load \'
+            - '--ulysses_a2a sdma \'
+            - '--ulysses_sdma_head_groups 2 \'
+            - '--ulysses_sdma_overlap_qkv \'
             - "--output_directory results"
     - group: FLUX
       js_tag: flux
@@ -171,7 +185,8 @@ docker:
             - '--use_torch_compile \'
             - '--guidance_scale 0.0 \'
             - '--num_iterations 50 \'
-            - '--attention_backend aiter \'
+            - '--attention_backend aiter_bf16 \'
+            - '--mha_v4_kv_splits auto \'
             - '--memory_efficient_replicated_load \'
             - "--output_directory results"
         - model: FLUX.1 Kontext
@@ -195,7 +210,8 @@ docker:
             - '--input_images https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/diffusers/cat.png \'
             - '--guidance_scale 2.5 \'
             - '--num_iterations 25 \'
-            - '--attention_backend aiter \'
+            - '--attention_backend aiter_bf16 \'
+            - '--mha_v4_kv_splits auto \'
             - '--memory_efficient_replicated_load \'
             - "--output_directory results"
         - model: FLUX.2
@@ -220,7 +236,8 @@ docker:
             - '--input_images https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/diffusers/cat.png \'
             - '--guidance_scale 4.0 \'
             - '--num_iterations 25 \'
-            - '--attention_backend aiter \'
+            - '--attention_backend aiter_bf16 \'
+            - '--mha_v4_kv_splits auto \'
             - '--memory_efficient_replicated_load \'
             - "--output_directory results"
         - model: FLUX.2 Klein
@@ -244,6 +261,12 @@ docker:
             - '--num_iterations 25 \'
             - '--attention_backend aiter \'
             - '--memory_efficient_replicated_load \'
+            - '--use_parallel_vae \'
+            - '--enable_tiling \'
+            - '--vae_tile_size_height 192 \'
+            - '--vae_tile_size_width 2048 \'
+            - '--vae_tile_overlap_height 64 \'
+            - '--vae_tile_overlap_width 0 \'
             - "--output_directory results"
         - model: FLUX.3 Image Klein Base
           model_repo: black-forest-labs/flux-3-image-klein-base
@@ -260,15 +283,19 @@ docker:
             - '--height 2048 \'
             - '--width 2048 \'
             - '--num_inference_steps 50 \'
-            - '--warmup_calls 1 \'
-            - '--ulysses_degree 4 \'
-            - '--use_cfg_parallel \'
-            - '--use_parallel_vae \'
-            - '--use_torch_compile \'
             - '--guidance_scale 3.5 \'
+            - '--warmup_calls 1 \'
             - '--num_iterations 10 \'
-            - '--attention_backend aiter \'
+            - '--use_cfg_parallel \'
+            - '--ulysses_degree 4 \'
+            - '--use_torch_compile \'
+            - '--use_parallel_vae \'
+            - '--attention_backend aiter_bf16 \'
+            - '--mha_v4_kv_splits auto \'
             - '--memory_efficient_replicated_load \'
+            - '--ulysses_a2a sdma \'
+            - '--ulysses_sdma_head_groups 2 \'
+            - '--ulysses_sdma_overlap_qkv \'
             - "--output_directory results"
     - group: StableDiffusion
       js_tag: stablediffusion
@@ -289,6 +316,7 @@ docker:
             - '--use_cfg_parallel \'
             - '--use_torch_compile \'
             - '--attention_backend aiter \'
+            - '--memory_efficient_replicated_load \'
             - "--output_directory results"
     - group: Z-Image
       js_tag: z_image
@@ -312,7 +340,8 @@ docker:
             - '--use_torch_compile \'
             - '--guidance_scale 4.0 \'
             - '--num_iterations 25 \'
-            - '--attention_backend aiter \'
+            - '--attention_backend aiter_bf16 \'
+            - '--mha_v4_kv_splits auto \'
             - '--memory_efficient_replicated_load \'
             - "--output_directory results"
         - model: Z-Image-Turbo
@@ -342,7 +371,6 @@ docker:
           model_repo: Lightricks/LTX-2
           url: https://huggingface.co/Lightricks/LTX-2
           github: https://github.com/Lightricks/LTX-2
-          mad_tag: pyt_xdit_ltx2
           js_tag: ltx2_tag
           benchmark_command:
             - mkdir results
@@ -363,7 +391,6 @@ docker:
           model_repo: dg845/LTX-2.3-Diffusers
           url: https://huggingface.co/dg845/LTX-2.3-Diffusers
           github: https://github.com/Lightricks/LTX-2
-          mad_tag: pyt_xdit_ltx_2_3
           js_tag: ltx2_3_tag
           benchmark_command:
             - mkdir results
@@ -384,6 +411,7 @@ docker:
           model_repo: Lightricks/LTX-2.5-Diffusers
           url: https://huggingface.co/Lightricks/LTX-2.5-Diffusers
           github: https://github.com/Lightricks/LTX-2
+          mad_tag: pyt_xdit_ltx_2_5
           js_tag: ltx2_5_tag
           benchmark_command:
             - mkdir results
@@ -401,6 +429,7 @@ docker:
             - '--use_parallel_vae \'
             - '--num_iterations 25 \'
             - '--attention_backend aiter \'
+            - '--memory_efficient_replicated_load \'
             - "--output_directory results"
     - group: Qwen-Image
       js_tag: qwen_image
@@ -409,47 +438,53 @@ docker:
           model_repo: Qwen/Qwen-Image-2512
           url: https://huggingface.co/Qwen/Qwen-Image-2512
           github: https://github.com/QwenLM/Qwen-Image
-          mad_tag: pyt_xdit_qwen_image
           js_tag: qwen_image_tag
           benchmark_command:
             - mkdir results
             - 'xdit \'
             - '--model {model_repo} \'
-            - '--seed 42 \'
             - '--prompt "A cat holding a sign that says hello world" \'
             - '--height 2048 \'
             - '--width 2048 \'
+            - '--seed 42 \'
             - '--num_inference_steps 50 \'
-            - '--ulysses_degree 8 \'
-            - '--use_torch_compile \'
             - '--guidance_scale 0.0 \'
             - '--num_iterations 25 \'
-            - '--attention_backend aiter \'
+            - '--ulysses_degree 8 \'
+            - '--use_torch_compile \'
+            - '--attention_backend aiter_bf16 \'
+            - '--mha_v4_kv_splits auto \'
             - '--memory_efficient_replicated_load \'
+            - '--use_parallel_vae \'
+            - '--enable_tiling \'
+            - '--vae_tile_size_height 192 \'
+            - '--vae_tile_size_width 2048 \'
+            - '--vae_tile_overlap_height 64 \'
+            - '--vae_tile_overlap_width 0 \'
             - "--output_directory results"
         - model: Qwen-Image-Edit
           model_repo: Qwen/Qwen-Image-Edit
           url: https://huggingface.co/Qwen/Qwen-Image-Edit
           github: https://github.com/QwenLM/Qwen-Image
-          mad_tag: pyt_xdit_qwen_image_edit
           js_tag: qwen_image_edit_tag
           benchmark_command:
             - mkdir results
             - 'xdit \'
             - '--model {model_repo} \'
-            - '--seed 42 \'
             - '--prompt "Add a cool hat to the cat." \'
             - '--negative_prompt "" \'
-            - '--input_images https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/diffusers/cat.png \'
             - '--height 2048 \'
             - '--width 2048 \'
+            - '--input_images https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/diffusers/cat.png \'
+            - '--seed 42 \'
             - '--num_inference_steps 50 \'
-            - '--ulysses_degree 8 \'
-            - '--use_torch_compile \'
             - '--guidance_scale 4.0 \'
             - '--num_iterations 25 \'
+            - '--ulysses_degree 8 \'
+            - '--use_torch_compile \'
             - '--attention_backend aiter \'
             - '--memory_efficient_replicated_load \'
+            - '--use_parallel_vae \'
             - "--output_directory results"
         - model: Qwen-Image-2.1
           model_repo: Qwen/Qwen-Image-2.1
@@ -461,16 +496,17 @@ docker:
             - mkdir results
             - 'xdit \'
             - '--model {model_repo} \'
-            - '--seed 42 \'
             - '--prompt "A cat holding a sign that says hello world" \'
             - '--height 2048 \'
             - '--width 2048 \'
+            - '--seed 42 \'
             - '--num_inference_steps 40 \'
-            - '--ulysses_degree 8 \'
-            - '--use_torch_compile \'
             - '--guidance_scale 1.0 \'
             - '--num_iterations 10 \'
-            - '--attention_backend aiter \'
+            - '--ulysses_degree 8 \'
+            - '--use_torch_compile \'
+            - '--attention_backend aiter_bf16 \'
+            - '--mha_v4_kv_splits auto \'
             - '--memory_efficient_replicated_load \'
             - "--output_directory results"
     - group: Ideogram 4
@@ -525,6 +561,7 @@ docker:
           model_repo: MiniMaxAI/MiniMax-H3
           url: https://huggingface.co/MiniMaxAI/MiniMax-H3
           github: https://github.com/MiniMax-AI/MiniMax-H3
+          mad_tag: pyt_xdit_minimax_h3
           js_tag: minimax_h3_tag
           benchmark_command:
             - mkdir results
@@ -536,12 +573,17 @@ docker:
             - '--seed 42 \'
             - '--num_frames 124 \'
             - '--num_inference_steps 50 \'
-            - '--num_iterations 5 \'
+            - '--num_iterations 1 \'
             - '--ulysses_degree 8 \'
             - '--use_parallel_vae \'
             - '--text_encoder_tp_degree 8 \'
             - '--use_torch_compile \'
-            - '--attention_backend aiter \'
+            - '--attention_backend aiter_bf16 \'
+            - '--mha_v4_kv_splits auto \'
+            - '--memory_efficient_replicated_load \'
+            - '--ulysses_a2a sdma \'
+            - '--ulysses_sdma_head_groups 2 \'
+            - '--ulysses_sdma_overlap_qkv \'
             - "--output_directory results"
     - group: LingBot-Video
       js_tag: lingbot_video
