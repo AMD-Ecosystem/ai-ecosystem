@@ -1,7 +1,7 @@
 docker:
   pull_tag: rocm/pytorch-xdit:v26.12
   docker_hub_url: https://hub.docker.com/layers/rocm/pytorch-xdit/v26.12
-  ROCm: 10.3.0
+  ROCm: "10.3.0 `nightly <https://github.com/ROCm/rockrel/actions/runs/42427827092>`__"
   whats_new:
     - PyTorch 2.14 and Triton 3.9
     - AITER BF16 attention with split-KV for FLUX, Qwen-Image, Z-Image, HunyuanVideo 1.5 and MiniMax-H3
