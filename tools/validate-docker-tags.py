@@ -3,9 +3,9 @@
 actually exist on Docker Hub.
 
 Usage:
-    tools/validate-docker-tags.py [file ...]
+    tools/validate-docker-tags.py [options] [file ...]
 
-With no arguments, validates every docs/data/docker-tags/*.yaml file. Each
+With no positional arguments, validates every docs/data/docker-tags/*.yaml file. Each
 `tags` map value is a "repo:tag" string (for example
 "rocm/pytorch:rocm10.2.0_ubuntu24.04_py3.12_pytorch_release_2.15.0"); this
 script looks up each one against Docker Hub's public tag API
@@ -18,6 +18,7 @@ script sleeps briefly between requests and backs off on HTTP 429.
 
 Exit status is non-zero if any tag fails to resolve.
 """
+import argparse
 import glob
 import sys
 import time
@@ -29,10 +30,12 @@ API = "https://hub.docker.com/v2/repositories/{repo}/tags/{tag}"
 REQUEST_DELAY = 0.35  # seconds between requests, to stay under the rate limit
 
 
-def iter_tags(data):
+def iter_tags(data, rocm_vers=None):
     """Yield (location, repo, tag) for every tags{} entry in a parsed YAML doc."""
     for release in data.get("releases", []) or []:
         rocm_ver = release.get("rocm_ver", "?")
+        if rocm_vers is not None and str(rocm_ver) not in rocm_vers:
+            continue
         for variant in release.get("variants", []) or []:
             version = variant.get("version") or variant.get("vllm_release") or "?"
             for dim, value in (variant.get("tags") or {}).items():
@@ -71,24 +74,52 @@ def check_tag(session, repo, tag, retries=3):
     return resp.status_code, None
 
 
+def parse_args(argv):
+    parser = argparse.ArgumentParser(
+        description=(
+            "Validate Docker image tags recorded in docs/data/docker-tags/*.yaml "
+            "against Docker Hub."
+        )
+    )
+    parser.add_argument(
+        "files",
+        nargs="*",
+        help="YAML files to validate (default: all docs/data/docker-tags/*.yaml).",
+    )
+    parser.add_argument(
+        "--rocm-ver",
+        action="append",
+        help="Only check entries matching this ROCm version (repeatable, e.g. --rocm-ver 10.2.0).",
+    )
+    return parser.parse_args(argv)
+
+
 def main(argv):
-    files = argv[1:] or sorted(glob.glob("docs/data/docker-tags/*.yaml"))
+    args = parse_args(argv)
+    files = args.files or sorted(glob.glob("docs/data/docker-tags/*.yaml"))
     if not files:
         print("no docker-tags YAML files found", file=sys.stderr)
         return 1
+
+    rocm_vers = set(args.rocm_ver) if args.rocm_ver else None
 
     session = requests.Session()
     session.headers["User-Agent"] = "rocdoc-validate-framework-docker-tags/1.0"
 
     failures = []
     total = 0
+    files_with_checks = 0
 
     for path in files:
         with open(path, encoding="utf-8") as f:
             data = yaml.safe_load(f)
+        entries = list(iter_tags(data, rocm_vers=rocm_vers))
+        if not entries:
+            continue
+        files_with_checks += 1
         name = data.get("name", path)
         print(f"== {path} ({name}) ==")
-        for location, repo, tag in iter_tags(data):
+        for location, repo, tag in entries:
             total += 1
             if repo is None:
                 print(f"  MALFORMED  {location}: {tag!r} (no colon)")
@@ -105,7 +136,7 @@ def main(argv):
             time.sleep(REQUEST_DELAY)
 
     print()
-    print(f"checked {total} tags across {len(files)} file(s); {len(failures)} failed")
+    print(f"checked {total} tags across {files_with_checks} file(s); {len(failures)} failed")
     if failures:
         print()
         print("Failures:")
@@ -116,4 +147,4 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(sys.argv))
+    raise SystemExit(main(sys.argv[1:]))

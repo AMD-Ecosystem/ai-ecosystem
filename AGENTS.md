@@ -69,6 +69,19 @@ Follow `CONTRIBUTING.md` and the broader
   Prefer reStructuredText when dealing with nested directives; otherwise, default
   to MyST Markdown.
 
+## Skills
+
+Repo-local agent skills live in `.claude/skills/`:
+
+| Skill | Purpose |
+| ----- | ------- |
+| `rocdoc-prepare-rocm-release` | End-to-end runbook for onboarding a new ROCm release across install guides, Docker tags, and pip wheels, with cross-guide auditing via `tools/check-release-consistency.py`. |
+| `rocdoc-update-framework-docker-tags` | Discover and update Docker tags in `docs/data/docker-tags/*.yaml` via `tools/discover-docker-tags.py` and `tools/validate-docker-tags.py`. |
+| `rocdoc-update-framework-wheels` | Discover and update pinned pip wheels and direct `.whl` URLs in framework/inference install includes via `tools/discover-wheels.py` and `tools/validate-wheels.py`. |
+| `rocdoc-update-gpus-list` | Sync `docs/data/gpus.yaml` from upstream `ROCm/rocm-docs` via `tools/update-gpus-list.sh`. |
+| `rocdoc-validate-framework-docker-tags` | Verify Docker tags in `docs/data/docker-tags/*.yaml` exist on Docker Hub via `tools/validate-docker-tags.py`. |
+| `rocdoc-validate-framework-wheels` | Verify pinned pip wheels, `device-gfx*` extras, direct `.whl` URLs, and tarballs in framework/inference install includes via `tools/validate-wheels.py`. |
+
 ## Scope and temp files
 
 - Do not edit generated artifacts (`_build/`, generated `_toc.yml`).
